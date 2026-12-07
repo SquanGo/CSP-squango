@@ -21,7 +21,7 @@ import {
 import { computeFilteredData, type LearnFilter } from '../app/filter';
 import { installWindowShims } from '../app/shims';
 import { renderCard } from '../app/cardHTML';
-import { reconcileGrid } from '../app/gridRender';
+import { filterGrid, reconcileGrid } from '../app/gridRender';
 import { getCaseId } from '../data/cases';
 import { openGeneralNotesModal } from '../app/notes';
 import { applyInstructionVisibility } from '../app/visibility';
@@ -135,6 +135,7 @@ export default function App(): React.ReactNode {
   const [showReorderButton, setShowReorderButton] = useState(false);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const gridPaintedRef = useRef(false);
+  const gridVersionRef = useRef(-1);
   const parityStartedRef = useRef(false);
 
   const setSortType = useCallback((mode: SortMode) => {
@@ -229,7 +230,7 @@ export default function App(): React.ReactNode {
       const grid = gridRef.current;
       let differs = true;
       if (grid) {
-        const current = Array.from(grid.querySelectorAll<HTMLElement>('.card')).map((card) =>
+        const current = Array.from(grid.querySelectorAll<HTMLElement>('.card:not([hidden])')).map((card) =>
           getCaseId(card.dataset.caseName || ''),
         );
         const expected = computeFilteredData(searchTerm, sortType, learnFilter).map((item) => item.id);
@@ -305,7 +306,7 @@ export default function App(): React.ReactNode {
 
   useEffect(() => {
     if (!bootReady || !gridRef.current) return;
-    decorateLearningOrderGrid(gridRef.current, '.card', 'data-case-name', sortType);
+    decorateLearningOrderGrid(gridRef.current, '.card:not([hidden])', 'data-case-name', sortType);
   }, [bootReady, filtered, gridRenderTick, storeVersion, sortType]);
 
   useEffect(() => {
@@ -323,7 +324,12 @@ export default function App(): React.ReactNode {
     if (gridPaintedRef.current) {
       initializeSVGDataForCases(items);
       if (needsParityRecalculation()) calculateAndCacheParityForCases(items);
-      reconcileGrid(grid, items);
+      if (gridVersionRef.current === storeVersion) {
+        filterGrid(grid, items);
+      } else {
+        reconcileGrid(grid, items);
+      }
+      gridVersionRef.current = storeVersion;
       updateProgress();
       applyInstructionVisibility();
       setGridComplete(true);
@@ -334,6 +340,7 @@ export default function App(): React.ReactNode {
     // First paint: fill the grid progressively so the initial render stays
     // non-blocking, ensuring SVG data per chunk as before.
     gridPaintedRef.current = true;
+    gridVersionRef.current = storeVersion;
     grid.innerHTML = gridHTML;
 
     if (items.length <= initialCardCount) {
@@ -373,7 +380,7 @@ export default function App(): React.ReactNode {
       cancelled = true;
       scheduledHandle?.cancel();
     };
-  }, [bootReady, filtered, initialCardCount, gridHTML]);
+  }, [bootReady, filtered, initialCardCount, gridHTML, storeVersion]);
 
   useEffect(() => {
     if (!bootReady || !gridComplete || parityStartedRef.current || !needsParityRecalculation()) return;
@@ -386,7 +393,7 @@ export default function App(): React.ReactNode {
     const grid = gridRef.current;
     const measure = () => {
       const columns = getGridColumnCount(grid);
-      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.card')).slice(0, Math.max(1, columns * 2));
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.card:not([hidden])')).slice(0, Math.max(1, columns * 2));
       if (!cards.length) return;
       const maxHeight = Math.max(...cards.map((card) => card.getBoundingClientRect().height));
       saveCardHeightEstimate(currentPreset, columns, maxHeight);
@@ -395,7 +402,7 @@ export default function App(): React.ReactNode {
 
     const frame = window.requestAnimationFrame(measure);
     const observer = new ResizeObserver(measure);
-    Array.from(grid.querySelectorAll<HTMLElement>('.card'))
+    Array.from(grid.querySelectorAll<HTMLElement>('.card:not([hidden])'))
       .slice(0, 10)
       .forEach((card) => observer.observe(card));
 

@@ -20,7 +20,7 @@ import {
 const algoFontFamily = () =>
   hideParenthesis ? 'Arial, sans-serif' : 'Consolas, Menlo, Monaco, "Courier New", monospace';
 
-function highlightCaseName(displayName: string, caseName: number): string {
+export function highlightCaseName(displayName: string, caseName: number): string {
   if (!searchMatches.has(caseName)) return displayName;
   const matchInfo = searchMatches.get(caseName)!;
 
@@ -122,7 +122,7 @@ export function renderCard(item: AlgCase): string {
             <div class="card-header">
                 <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
                     <div class="card-title" style="${titleStyle}">
-                        ${highlightedName}
+                        <span class="card-name">${highlightedName}</span>
                         ${subtitle}
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">

@@ -1,5 +1,32 @@
 import type { AlgCase } from '../data/types';
-import { renderCard } from './cardHTML';
+import { highlightCaseName, renderCard } from './cardHTML';
+import { getDisplayName } from './state';
+
+/** Filtering changes only visibility and the name highlight, never the SVGs. */
+export function filterGrid(grid: HTMLElement, items: readonly AlgCase[]): void {
+  const existing = new Map<string, HTMLElement>();
+  const desired = new Set(items.map((item) => String(item.id)));
+  for (const node of Array.from(grid.children)) {
+    if (!(node instanceof HTMLElement) || !node.dataset.caseName) continue;
+    existing.set(node.dataset.caseName, node);
+    node.hidden = !desired.has(node.dataset.caseName);
+  }
+  const ordered: Element[] = [];
+  for (const item of items) {
+    let node = existing.get(String(item.id));
+    if (!node) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = renderCard(item);
+      node = tmp.firstElementChild as HTMLElement;
+    } else {
+      const name = node.querySelector('.card-name');
+      const html = highlightCaseName(getDisplayName(item.id), item.id);
+      if (name && name.innerHTML !== html) name.innerHTML = html;
+    }
+    ordered.push(node);
+  }
+  positionCards(grid, ordered);
+}
 
 /**
  * Keyed, in-place reconcile of the grid against `items`.

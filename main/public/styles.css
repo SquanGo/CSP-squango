@@ -764,6 +764,10 @@ select option:hover {
     }
 }
 
+.card[hidden] {
+    display: none;
+}
+
 .card {
     background: var(--surface);
     border-radius: 8px;
