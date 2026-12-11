@@ -750,7 +750,7 @@ class Square1ThreeViewer {
   }
 }
 
-function createModalHTML(modalId: string, algorithm: string, caseName: string, parity: string, speed: number, delay: number): string {
+function createModalHTML(modalId: string, caseName: string, parity: string, speed: number, delay: number): string {
   const title = caseName && parity ? `${caseName} (${parity})` : 'Algorithm Viewer';
   return `
     <div id="${modalId}" class="modal active sq1-three-modal">
@@ -961,7 +961,7 @@ export function openAnimateAlgModal(
   const modalId = `sq1-three-modal-${Date.now()}`;
   const speed = Number(readCspObject(CSP_PREFERENCES_KEY).animSpeed) || 1;
   const delay = readAnimDelay();
-  document.body.insertAdjacentHTML('beforeend', createModalHTML(modalId, alg, caseName, parity, speed, delay));
+  document.body.insertAdjacentHTML('beforeend', createModalHTML(modalId, caseName, parity, speed, delay));
   document.body.classList.add('modal-open');
 
   const modal = document.getElementById(modalId)!;

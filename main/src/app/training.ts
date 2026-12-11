@@ -2709,7 +2709,7 @@ function startColorRecognitionPractice(): void {
     if (r > 150 && g > 100 && b < 80) return '🟧';
     if (r > 150 && g > 150 && b < 80) return '🟨';
     if (r < 100 && g > 130 && b < 100) return '🟩';
-    if (r < 100 && g < 100 && b > 130) return '🟦';
+    if (r < 100 && g < 130 && b > 130) return '🟦';
     return '⬜';
   }
 
